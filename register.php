@@ -19,7 +19,7 @@ unset($_SESSION["mensaje_registro"]);
 
     <title>Registro de colaborador</title>
 
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles/styles.css">
     <script src="scriptsjs/registro.js" defer></script>
 </head>
 
