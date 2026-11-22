@@ -63,7 +63,7 @@ try {
          INNER JOIN tipo_usuario AS t ON t.id = c.id_tipo_usuario
          INNER JOIN status_colab AS s ON s.id = c.id_status_colab
          WHERE c.id_tipo_usuario <> 1
-           AND (? = 0 OR c.id_status_colab = ?)
+           AND ((? = 0 AND c.id_status_colab IN (2, 3)) OR c.id_status_colab = ?)
            AND (? = 0 OR c.id_tipo_usuario = ?)
            AND (c.nombre LIKE ? OR CAST(c.num_colab AS CHAR) LIKE ?)
          ORDER BY c.id DESC'
@@ -88,11 +88,12 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= texto($titulo) ?> | Administración</title>
     <link rel="stylesheet" href="styles/admin.css">
+    <script src="scriptsjs/admin_colaboradores.js" defer></script>
 </head>
 <body>
     <div class="panel-admin">
         <aside class="barra-lateral">
-            <a class="marca" href="admin.php" aria-label="Administración Valentín Imperial">
+            <a class="marca" href="view_colaborador.php" aria-label="Administración Valentín Imperial">
                 <img src="images/logo.png" alt="Valentín Imperial Riviera Maya">
             </a>
             <p class="etiqueta-menu">ADMINISTRACIÓN</p>
@@ -123,7 +124,7 @@ try {
                 <p class="antetitulo">CONTROL DE ACCESOS</p>
                 <h1 id="titulo"><?= texto($titulo) ?></h1>
                 <p><?= $vista === 'colaboradores'
-                    ? 'Consulta las cuentas del personal, sus puestos y su estado actual.'
+                    ? 'Administra las cuentas activas e inactivas del personal. Las pendientes se revisan en Solicitudes.'
                     : 'Revisa los datos de tus colaboradores y decide quién puede acceder a la plataforma.' ?></p>
             </section>
 
@@ -176,7 +177,7 @@ try {
                                 <th scope="col">Nombre del colaborador</th>
                                 <th scope="col">N.º colaborador</th>
                                 <th scope="col">Puesto</th>
-                                <th scope="col"><?= $vista === 'solicitudes' && $estado === 1 ? 'Acciones' : 'Estado' ?></th>
+                                <th scope="col"><?= $vista === 'colaboradores' || $estado === 1 ? 'Acciones' : 'Estado' ?></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -189,7 +190,29 @@ try {
                                     <td><?= texto($usuario['num_colab']) ?></td>
                                     <td><?= texto(nombrePuesto((int) $usuario['id_tipo_usuario'], $usuario['tipo_usuario_'])) ?></td>
                                     <td>
-                                        <?php if ($vista === 'solicitudes' && $estado === 1): ?>
+                                        <?php if ($vista === 'colaboradores'): ?>
+                                            <?php $esCuentaPropia = (int) $usuario['id'] === (int) $administrador['id']; ?>
+                                            <form class="acciones acciones-colaborador" action="procesos_php/gestionar_colaborador.php" method="POST"
+                                                  data-nombre="<?= texto($usuario['nombre']) ?>">
+                                                <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+                                                <input type="hidden" name="id_colaborador" value="<?= (int) $usuario['id'] ?>">
+                                                <input type="hidden" name="buscar" value="<?= texto($buscar) ?>">
+                                                <input type="hidden" name="puesto" value="<?= $puesto ?>">
+                                                <input type="hidden" name="confirmar_eliminacion" value="0">
+                                                <?php if ((int) $usuario['id_status_colab'] === 3): ?>
+                                                    <button type="submit" name="accion" value="inactivar" class="boton aceptar"
+                                                            aria-label="Inactivar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Desactivar</button>
+                                                <?php else: ?>
+                                                    <button type="submit" name="accion" value="activar" class="boton aceptar"
+                                                            aria-label="Activar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Activar</button>
+                                                <?php endif; ?>
+                                                <button type="submit" name="accion" value="eliminar" class="boton rechazar"
+                                                        aria-label="Eliminar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Eliminar</button>
+                                            </form>
+                                            <?php if ($esCuentaPropia): ?>
+                                                <small>Tu cuenta actual no se puede modificar desde aquí.</small>
+                                            <?php endif; ?>
+                                        <?php elseif ($estado === 1): ?>
                                             <form class="acciones" action="procesos_php/procesar_solicitud.php" method="POST">
                                                 <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
                                                 <input type="hidden" name="id_colaborador" value="<?= (int) $usuario['id'] ?>">
@@ -213,10 +236,16 @@ try {
                 </div>
             </section>
             <footer class="ayuda">
-                <strong>Cada registro necesita tu aprobación</strong>
-                <p>Al aceptar una solicitud, autorizas el acceso de esa cuenta con el puesto indicado.</p>
+                <?php if ($vista === 'colaboradores'): ?>
+                    <strong>Control de acceso del personal</strong>
+                    <p>Inactivar conserva la cuenta y bloquea el acceso. Activar lo restablece. Eliminar es permanente.</p>
+                    <noscript>Activa JavaScript para confirmar la eliminación de una cuenta.</noscript>
+                <?php else: ?>
+                    <strong>Cada registro necesita tu aprobación</strong>
+                    <p>Al aceptar una solicitud, autorizas el acceso de esa cuenta con el puesto indicado.</p>
+                <?php endif; ?>
             </footer>
         </main>
     </div>
 </body>
-</html>
+</html

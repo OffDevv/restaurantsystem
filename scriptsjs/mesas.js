@@ -193,9 +193,28 @@ function dibujarMesas() {
   plano.replaceChildren();
   plano.setAttribute('aria-label', `Mesas de ${nombrePiso}`);
   document.querySelectorAll('.nombre-piso').forEach(elemento => elemento.textContent = nombrePiso);
-  document.getElementById('libres-total').textContent = mesas.filter(estaLibre).length;
+  // Indicador global: siempre usa las 52 mesas físicas, sin aplicar los filtros.
+  const libresTotal = mesas.filter(estaLibre).length;
+  const porcentaje = libresTotal / 52 * 100;
+  const nivel = porcentaje > 50 ? 'ideal' : porcentaje >= 20 ? 'limitada' : 'baja';
+  const textos = {
+    ideal: 'Disponibilidad ideal para asistir',
+    limitada: 'Disponibilidad limitada',
+    baja: 'Disponibilidad baja'
+  };
+  document.getElementById('libres-total').textContent = libresTotal;
+  document.getElementById('porcentaje-disponibilidad').textContent =
+    porcentaje.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+  document.querySelector('.disponibilidad-general').dataset.nivel = nivel;
+  document.getElementById('avance-disponibilidad').style.width = `${porcentaje}%`;
+  const barra = document.getElementById('barra-disponibilidad');
+  barra.setAttribute('aria-valuenow', libresTotal);
+  barra.setAttribute('aria-valuetext', `${libresTotal} de 52 mesas libres`);
+  document.getElementById('texto-disponibilidad').textContent = textos[nivel];
   document.getElementById('libres-piso').textContent = mesasPiso.filter(estaLibre).length;
   document.getElementById('ocupadas-piso').textContent = mesasPiso.filter(mesa => mesa.id_status_mesa === 2).length;
+  document.getElementById('limpieza-piso').textContent = mesasPiso.filter(mesa => mesa.id_status_mesa === 3).length;
+  document.getElementById('reservadas-piso').textContent = mesasPiso.filter(mesa => mesa.id_status_mesa === 4).length;
 
   for (const mesa of mesasPiso) {
     if (!posiciones[mesa.num_mesa] || idsUnidos.has(mesa.id)) continue;

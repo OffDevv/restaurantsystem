@@ -1,6 +1,7 @@
 <?php
-// Este archivo protege tanto la pantalla como las acciones del administrador.
+// Protege la pantalla y las acciones; comprueba siempre el estado en la base.
 session_start();
+header('Cache-Control: no-store');
 
 $idSesion = filter_var(
     $_SESSION['id_colaborador'] ?? null,
@@ -8,8 +9,9 @@ $idSesion = filter_var(
     ['options' => ['min_range' => 1]]
 );
 
-if ($idSesion === false || $idSesion === null) {
-    header('Location: login.php', true, 303);
+if (!$idSesion) {
+    $esProceso = basename(dirname($_SERVER['SCRIPT_NAME'])) === 'procesos_php';
+    header('Location: ' . ($esProceso ? '../login.php' : 'login.php'), true, 303);
     exit;
 }
 
@@ -19,11 +21,10 @@ try {
     require __DIR__ . '/../conection.php';
     mysqli_set_charset($conection, 'utf8mb4');
 
-    // Se comprueba el permiso real en la base, no en un campo del formulario.
     $consulta = mysqli_prepare(
         $conection,
         'SELECT id, nombre FROM colaborador
-         WHERE id = ? AND id_tipo_usuario IN (1,2,3) AND id_status_colab = 3'
+         WHERE id = ? AND id_tipo_usuario IN (1, 2, 3) AND id_status_colab = 3'
     );
     mysqli_stmt_bind_param($consulta, 'i', $idSesion);
     mysqli_stmt_execute($consulta);
@@ -37,5 +38,5 @@ try {
 
 if (!$administrador) {
     http_response_code(403);
-    exit('Esta sección requiere una cuenta de administrador activa.');
+    exit('Esta sección requiere una cuenta de administración activa.');
 }

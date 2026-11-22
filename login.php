@@ -75,13 +75,13 @@ exit;
     <div class="fondo-decorativo" aria-hidden="true">
         <div class="circulo-blanco"></div>
     </div>
-
+<a href="index.php">
     <img
         class="logo"
         src="images/logo.png"
         alt="Valentín Imperial"
     >
-
+</a>
     <main class="principal-content">
         <img
             class="recorte1"
