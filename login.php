@@ -68,10 +68,11 @@ exit;
     <title>Login de colaborador</title>
 
     <link rel="stylesheet" href="styles/styles.css">
+    <link rel="stylesheet" href="styles/login_responsivo.css?v=2">
     <script src="scriptsjs/logueo.js" defer></script>
 </head>
 
-<body>
+<body class="pagina-login">
     <div class="fondo-decorativo" aria-hidden="true">
         <div class="circulo-blanco"></div>
     </div>

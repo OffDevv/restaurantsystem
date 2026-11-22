@@ -1,0 +1,161 @@
+/* Cargar exclusivamente en login.php, después de styles.css. */
+.campo-password input {
+  padding-right: 52px;
+}
+.ojo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  right: 2px;
+  padding: 0;
+}
+.btn-login {
+  box-sizing: border-box;
+  min-height: 44px;
+}
+input:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #8a5a44;
+  outline-offset: 3px;
+}
+@media (min-width: 901px) {
+  body .principal-content {
+    box-sizing: border-box;
+    padding-top: 76px;
+    padding-bottom: 64px;
+  }
+}
+
+/* Tablet y celular: logo, fotografía y formulario en una columna. */
+@media (max-width: 900px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+  body .fondo-decorativo {
+    display: none;
+  }
+  .logo {
+    top: 18px;
+    left: 24px;
+    width: 112px;
+    max-height: 42px;
+    object-fit: contain;
+    object-position: left center;
+  }
+  body .principal-content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: 1;
+    min-height: 0;
+    padding-top: 76px;
+    overflow: hidden;
+  }
+  body .recorte1 {
+    display: block;
+    width: 100%;
+    height: clamp(145px, 25svh, 230px);
+    flex-shrink: 0;
+    margin: 0;
+    object-fit: cover;
+    object-position: center;
+  }
+  body .formulario-login-colaborador {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: 100%;
+    flex: 1;
+    margin-top: 18px;
+    padding: 62px 28px 30px;
+    background: linear-gradient(to bottom, transparent 140px, #fff 140px);
+  }
+  /* La curva es decorativa; no aumenta la altura de la página. */
+  .formulario-login-colaborador::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 110%;
+    height: 280px;
+    border-radius: 50%;
+    background: #fff;
+    pointer-events: none;
+  }
+  .login-box {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+  .eyebrow {
+    display: block;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+  }
+  .login-box h1 {
+    margin: 10px 0;
+    font-size: clamp(24px, 4.5vw, 30px);
+    line-height: 1.25;
+    text-align: center;
+  }
+  .subtitulo {
+    margin: 0 0 25px;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+  }
+  /* 16px evita el zoom automático de los campos en iPhone. */
+  .login-box input[type="text"],
+  .login-box input[type="password"] {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .login-box label {
+    font-size: 12px;
+  }
+  .fila-opciones {
+    margin: 16px 0 20px;
+  }
+  .recordarme {
+    line-height: 1.5;
+  }
+  .btn-login {
+    min-height: 46px;
+    font-size: 13px;
+  }
+  .registro {
+    margin: 20px 0 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .registro a {
+    display: inline-block;
+    padding: 8px;
+  }
+  .pie {
+    position: static;
+    margin: 0;
+    padding: 18px 24px;
+    border-top: 1px solid #eee;
+    background: #fff;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 360px) {
+  body .formulario-login-colaborador {
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+}
