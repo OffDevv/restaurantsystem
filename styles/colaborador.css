@@ -192,6 +192,23 @@ select:focus-visible {
 #actualizar:disabled {
   opacity: 0.6;
 }
+#cerrarsesion {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--cafe);
+  border-radius: 4px;
+  background: #fffaf7;
+  color: var(--cafe);
+  font-size: 12px;
+}
+#cerrarsesion:disabled {
+  opacity: 0.6;
+}
+#cerrarsesion:hover {
+  background: #ff3737;
+  color: #fff;
+}
 .mensaje-plano {
   min-height: 20px;
   margin: 6px 0 10px;

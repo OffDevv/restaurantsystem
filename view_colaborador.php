@@ -15,7 +15,7 @@ require __DIR__ . '/procesos_php/verificar_colaborador.php';
 <body>
     <main class="pantalla-mesas">
         <aside class="panel-lateral">
-            <img class="logo-mesas" src="images/logo.png" alt="Valentín Imperial Riviera Maya">
+            <a href="admin.php"><img class="logo-mesas" src="images/logo.png" alt="Valentín Imperial Riviera Maya"></a>
             <header class="titulo-mesas">
                 <h1>L’Alsace:</h1>
                 <p>PANEL HOSTESS</p>
@@ -53,6 +53,7 @@ require __DIR__ . '/procesos_php/verificar_colaborador.php';
             <div class="barra-plano">
                 <p id="instruccion-plano">Selecciona una mesa libre para asignar personas.</p>
                 <button id="actualizar" type="button">Actualizar</button>
+                <button id="cerrarsesion" type="button">Cerrar sesion</button>
             </div>
             <p id="mensaje-plano" class="mensaje-plano" role="status">Cargando mesas…</p>
             <div class="marco-plano">

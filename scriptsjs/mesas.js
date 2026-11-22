@@ -493,3 +493,40 @@ filtroPiso.addEventListener('change', () => {
 filtroEstacion.addEventListener('change', () => { limpiarArrastre(); dibujarMesas(); });
 actualizar.addEventListener('click', () => cargarMesas());
 cargarMesas();
+
+
+const cerrarSesion = document.getElementById('cerrarsesion');
+cerrarSesion.addEventListener('click', async () => {
+  if (guardando) {
+    informar('Espera a que termine de guardarse el cambio.', true);
+    return;
+  }
+
+  cerrarSesion.disabled = true;
+
+  try {
+    const respuesta = await fetch('procesos_php/cerrar_sesion.php', {
+      method: 'POST',
+      body: new URLSearchParams({
+        csrf,
+        respuesta: 'json'
+      })
+    });
+
+    if (!respuesta.ok) {
+      throw new Error('No se pudo cerrar la sesión. Recarga e intenta nuevamente.');
+    }
+
+    const datos = await respuesta.json();
+
+    if (!datos.ok) {
+      throw new Error('No se pudo confirmar el cierre de sesión.');
+    }
+
+    window.location.replace('login.php');
+
+  } catch (error) {
+    informar(error.message, true);
+    cerrarSesion.disabled = false;
+  }
+});

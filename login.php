@@ -46,15 +46,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $_SESSION["id_colaborador"] = (int) $usuario["id"];
 
-    $tipo = (int) $usuario["id_tipo_usuario"];
-
-    if ($tipo === 1 || $tipo === 2 || $tipo === 3) {
-        header("Location: admin.php");
-    } else {
-        header("Location: view_colaborador.php");
-    }
-
-    exit;
+header("Location: view_colaborador.php");
+exit;
 }
 
             mysqli_close($conection);
