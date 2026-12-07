@@ -43,7 +43,7 @@ try {
         $conection,
         'SELECT id, nombre, id_tipo_usuario FROM colaborador
          WHERE id = ? AND id_status_colab = 3
-           AND id_tipo_usuario IN (1, 2, 3, 4, 5, 6)'
+           AND id_tipo_usuario IN (1, 2, 3, 4, 5, 6, 7)'
     );
     mysqli_stmt_bind_param($consulta, 'i', $idSesion);
     mysqli_stmt_execute($consulta);

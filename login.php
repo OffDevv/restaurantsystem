@@ -6,12 +6,12 @@ $error = "";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $numero = filter_var($_POST["num_colaborador"] ?? "", FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
 
-    $password = $_POST["password"] ?? "";
+    $passwordIngresada = $_POST["password"] ?? "";
 
     if (
         $numero === false ||
-        !is_string($password) ||
-        $password === ""
+        !is_string($passwordIngresada) ||
+        $passwordIngresada === ""
     ) {
         $error = "Ingresa un número de colaborador válido y tu contraseña.";
     } else {
@@ -36,7 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if (
                 !$usuario ||
                 !is_string($usuario["contrasena"]) ||
-                !password_verify($password, $usuario["contrasena"])
+                !password_verify($passwordIngresada, $usuario["contrasena"])
             ) {
                 $error = "Número de colaborador o contraseña incorrectos.";
             } elseif ((int) $usuario["id_status_colab"] !== 3) {
@@ -178,11 +178,6 @@ exit;
                         Iniciar sesión
                     </button>
                 </form>
-
-                <p class="registro">
-                    ¿Aún no tienes cuenta?
-                    <a href="register.php">Crear cuenta</a>
-                </p>
             </div>
         </div>
     </main>

@@ -22,6 +22,7 @@ if (!in_array($accion, $acciones, true)) {
 $idMesa = null;
 $idMesa2 = null;
 $idUnion = null;
+$idUnionNueva = null;
 if ($accion === 'separar') {
     $idUnion = filter_var($_POST['id_union'] ?? null, FILTER_VALIDATE_INT,
         ['options' => ['min_range' => 1]]);
@@ -42,7 +43,17 @@ if ($accion === 'separar') {
 }
 
 $pax = null;
+$habitacion = null;
 if ($accion === 'asignar' || $accion === 'unir') {
+    $habitacion = $_POST['habitacion'] ?? '';
+    if (!is_string($habitacion)) {
+        errorMesas('Ingresa un número de habitación válido.');
+    }
+    $habitacion = trim($habitacion);
+    if (preg_match('/^[0-9]{1,20}$/D', $habitacion) !== 1) {
+        errorMesas('La habitación debe contener de 1 a 20 dígitos.');
+    }
+
     $minimo = $accion === 'unir' ? 5 : 1;
     $maximo = $accion === 'unir' ? 8 : 4;
     $pax = filter_var($_POST['pax'] ?? null, FILTER_VALIDATE_INT,
@@ -114,7 +125,7 @@ try {
             cancelarCambio('Las mesas cambiaron de estado. Actualiza el plano.');
         }
 
-        // Conservar pax, fecha de inicio y responsable del servicio terminado.
+        // Conservar habitación, pax, fecha de inicio y responsable del servicio terminado.
         $consulta = mysqli_prepare($conection,
             'UPDATE union_mesa SET fecha_separacion = NOW()
              WHERE id = ? AND fecha_separacion IS NULL');
@@ -124,7 +135,7 @@ try {
 
         // Las mesas vuelven a manejarse individualmente y pasan a limpieza.
         $consulta = mysqli_prepare($conection,
-            'UPDATE mesa SET pax = NULL, id_status_mesa = 3,
+            'UPDATE mesa SET pax = NULL, habitacion = NULL, id_status_mesa = 3,
              hora_entrada = NULL, hora_salida = NULL, id_colaborador = NULL
              WHERE id IN (?, ?) AND id_restaurante = ?');
         mysqli_stmt_bind_param($consulta, 'iii', $idMesa, $idMesa2, $idRestaurante);
@@ -150,14 +161,15 @@ try {
             }
             $consulta = mysqli_prepare($conection,
                 'INSERT INTO union_mesa
-                 (pax, fecha_union, fecha_separacion, id_colaborador, id_mesa1, id_mesa2)
-                 VALUES (?, NOW(), NULL, ?, ?, ?)');
-            mysqli_stmt_bind_param($consulta, 'iiii', $pax, $idColaborador, $idMesa, $idMesa2);
+                 (pax, habitacion, fecha_union, fecha_separacion, id_colaborador, id_mesa1, id_mesa2)
+                 VALUES (?, ?, NOW(), NULL, ?, ?, ?)');
+            mysqli_stmt_bind_param($consulta, 'isiii', $pax, $habitacion, $idColaborador, $idMesa, $idMesa2);
             mysqli_stmt_execute($consulta);
+            $idUnionNueva = (int) mysqli_insert_id($conection);
             mysqli_stmt_close($consulta);
 
             $consulta = mysqli_prepare($conection,
-                'UPDATE mesa SET pax = NULL, id_status_mesa = 2,
+                'UPDATE mesa SET pax = NULL, habitacion = NULL, id_status_mesa = 2,
                  hora_entrada = NULL, hora_salida = NULL, id_colaborador = NULL
                  WHERE id IN (?, ?) AND id_restaurante = ?');
             mysqli_stmt_bind_param($consulta, 'iii', $idMesa, $idMesa2, $idRestaurante);
@@ -175,28 +187,28 @@ try {
 
             if ($accion === 'asignar') {
                 $consulta = mysqli_prepare($conection,
-                    'UPDATE mesa SET pax = ?, id_status_mesa = 2,
+                    'UPDATE mesa SET pax = ?, habitacion = ?, id_status_mesa = 2,
                      hora_entrada = NOW(), hora_salida = NULL, id_colaborador = ?
                      WHERE id = ? AND id_restaurante = ?');
-                mysqli_stmt_bind_param($consulta, 'iiii', $pax, $idColaborador, $idMesa, $idRestaurante);
+                mysqli_stmt_bind_param($consulta, 'isiii', $pax, $habitacion, $idColaborador, $idMesa, $idRestaurante);
                 $mensaje = 'Mesa asignada correctamente.';
             } elseif ($accion === 'finalizar') {
                 $consulta = mysqli_prepare($conection,
-                    'UPDATE mesa SET pax = NULL, id_status_mesa = 3, hora_salida = NOW()
+                    'UPDATE mesa SET pax = NULL, habitacion = NULL, id_status_mesa = 3, hora_salida = NOW()
                      WHERE id = ? AND id_restaurante = ?');
                 mysqli_stmt_bind_param($consulta, 'ii', $idMesa, $idRestaurante);
                 $mensaje = 'Servicio finalizado. La mesa está en limpieza.';
             } elseif ($accion === 'reservar') {
                 // No se registran pax ni inicio de servicio hasta que lleguen los comensales.
                 $consulta = mysqli_prepare($conection,
-                    'UPDATE mesa SET pax = NULL, id_status_mesa = 4,
+                    'UPDATE mesa SET pax = NULL, habitacion = NULL, id_status_mesa = 4,
                      hora_entrada = NULL, hora_salida = NULL, id_colaborador = NULL
                      WHERE id = ? AND id_restaurante = ?');
                 mysqli_stmt_bind_param($consulta, 'ii', $idMesa, $idRestaurante);
                 $mensaje = 'La mesa quedó reservada.';
             } else {
                 $consulta = mysqli_prepare($conection,
-                    'UPDATE mesa SET pax = NULL, id_status_mesa = 1
+                    'UPDATE mesa SET pax = NULL, habitacion = NULL, id_status_mesa = 1
                      WHERE id = ? AND id_restaurante = ?');
                 mysqli_stmt_bind_param($consulta, 'ii', $idMesa, $idRestaurante);
                 $mensaje = 'La mesa ya está disponible.';
@@ -206,6 +218,32 @@ try {
 
     mysqli_stmt_execute($consulta);
     mysqli_stmt_close($consulta);
+
+    // Guardar una sola fila al confirmar una asignación, antes del COMMIT.
+    // Tomar los datos ya guardados para conservar habitación, hora, pax y responsable.
+    if ($accion === 'asignar' || $accion === 'unir') {
+        if ($accion === 'asignar') {
+            $consulta = mysqli_prepare($conection,
+                'INSERT INTO log_mesa (pax, habitacion, hora_entrada, id_mesa1, id_colaborador)
+                 SELECT pax, habitacion, hora_entrada, id, id_colaborador
+                 FROM mesa WHERE id = ? AND id_restaurante = ?');
+            mysqli_stmt_bind_param($consulta, 'ii', $idMesa, $idRestaurante);
+        } else {
+            $consulta = mysqli_prepare($conection,
+                'INSERT INTO log_mesa
+                 (pax, habitacion, hora_entrada, id_mesa1, id_mesa2, id_union_mesa, id_colaborador)
+                 SELECT pax, habitacion, fecha_union, id_mesa1, id_mesa2, id, id_colaborador
+                 FROM union_mesa WHERE id = ? AND fecha_separacion IS NULL');
+            mysqli_stmt_bind_param($consulta, 'i', $idUnionNueva);
+        }
+        mysqli_stmt_execute($consulta);
+        $logsGuardados = mysqli_stmt_affected_rows($consulta);
+        mysqli_stmt_close($consulta);
+        if ($logsGuardados !== 1) {
+            cancelarCambio('No se pudo registrar la asignación. Intenta nuevamente.', 500);
+        }
+    }
+
     mysqli_commit($conection);
     $transaccion = false;
     echo json_encode(['ok' => true, 'mensaje' => $mensaje], JSON_UNESCAPED_UNICODE);

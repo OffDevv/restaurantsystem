@@ -29,6 +29,8 @@ const mensajePlano = document.getElementById('mensaje-plano');
 const dialogo = document.getElementById('dialogo-mesa');
 const pasoConfirmar = document.getElementById('paso-confirmar');
 const pasoPax = document.getElementById('paso-pax');
+const pasoHabitacion = document.getElementById('paso-habitacion');
+const campoHabitacion = document.getElementById('habitacion');
 const mensajeDialogo = document.getElementById('mensaje-dialogo');
 const confirmarMesa = document.getElementById('confirmar-mesa');
 const csrf = document.querySelector('meta[name="csrf-mesas"]').content;
@@ -304,11 +306,17 @@ function configurarPax(minimo) {
     boton.textContent = numero;
     boton.setAttribute('aria-label', `Asignar ${numero} persona${numero === 1 ? '' : 's'}`);
   });
+  document.getElementById('ayuda-pax').textContent = minimo === 5
+    ? 'Toca de 5 a 8 personas para asignar las mesas unidas.'
+    : 'Toca de 1 a 4 personas para asignar la mesa.';
 }
 
 function prepararDialogo() {
   pasoConfirmar.hidden = false;
+  pasoHabitacion.hidden = true;
   pasoPax.hidden = true;
+  pasoHabitacion.reset();
+  campoHabitacion.setCustomValidity('');
   mensajeDialogo.textContent = '';
   reservarMesa.hidden = modoDialogo !== 'mesa' || mesaSeleccionada.id_status_mesa !== 1;
   dialogo.showModal();
@@ -328,7 +336,7 @@ function seleccionarMesa(mesa, boton) {
   const pregunta = document.getElementById('pregunta-mesa');
   if (mesa.id_status_mesa === 1 || mesa.id_status_mesa === 4) {
     pregunta.textContent = mesa.id_status_mesa === 4
-      ? `¿Llegaron los comensales de la mesa ${mesa.num_mesa}? Selecciona sus pax para iniciar el servicio.`
+      ? `¿Llegaron los comensales de la mesa ${mesa.num_mesa}? Captura la habitación y los pax para iniciar el servicio.`
       : `¿Quieres asignar la mesa ${mesa.num_mesa}?`;
     confirmarMesa.textContent = 'Sí, asignar';
   } else if (mesa.id_status_mesa === 2) {
@@ -391,8 +399,8 @@ confirmarMesa.addEventListener('click', () => {
     guardarMesa('reservar');
   } else if (modoDialogo === 'unir' || [1, 4].includes(mesaSeleccionada.id_status_mesa)) {
     pasoConfirmar.hidden = true;
-    pasoPax.hidden = false;
-    pasoPax.querySelector('[data-pax]').focus();
+    pasoHabitacion.hidden = false;
+    campoHabitacion.focus();
   } else if (mesaSeleccionada.id_status_mesa === 2) {
     guardarMesa('finalizar');
   } else if (mesaSeleccionada.id_status_mesa === 3) {
@@ -468,11 +476,15 @@ async function guardarMesa(accion, pax = null) {
   } else {
     datos.set('id_mesa', mesaSeleccionada.id);
   }
-  if (accion === 'asignar' || accion === 'unir') datos.set('pax', pax);
+  const habitacion = campoHabitacion.value.trim();
+  if (accion === 'asignar' || accion === 'unir') {
+    datos.set('pax', pax);
+    datos.set('habitacion', habitacion);
+  }
 
   guardando = true;
   actualizar.disabled = true;
-  dialogo.querySelectorAll('button').forEach(boton => boton.disabled = true);
+  dialogo.querySelectorAll('button, input').forEach(boton => boton.disabled = true);
   mensajeDialogo.textContent = 'Guardando cambio…';
   let guardado = false;
   try {
@@ -484,14 +496,14 @@ async function guardarMesa(accion, pax = null) {
   } finally {
     guardando = false;
     actualizar.disabled = false;
-    dialogo.querySelectorAll('button').forEach(boton => boton.disabled = false);
+    dialogo.querySelectorAll('button, input').forEach(boton => boton.disabled = false);
   }
   if (guardado) {
     let mensaje;
     if (accion === 'separar') mensaje = `Mesas ${numeroMesa} y ${numeroSegunda} separadas. Ambas están en limpieza.`;
     else if (accion === 'reservar') mensaje = `La mesa ${numeroMesa} quedó reservada.`;
-    else if (accion === 'unir') mensaje = `Mesas ${numeroMesa} y ${numeroSegunda} unidas para ${pax} personas.`;
-    else if (accion === 'asignar') mensaje = `Mesa ${numeroMesa} asignada a ${pax} persona${pax === 1 ? '' : 's'}.`;
+    else if (accion === 'unir') mensaje = `Mesas ${numeroMesa} y ${numeroSegunda} unidas para ${pax} personas. Habitación ${habitacion}.`;
+    else if (accion === 'asignar') mensaje = `Mesa ${numeroMesa} asignada a ${pax} persona${pax === 1 ? '' : 's'}. Habitación ${habitacion}.`;
     else if (accion === 'finalizar') mensaje = `Servicio finalizado. La mesa ${numeroMesa} está en limpieza.`;
     else mensaje = `La mesa ${numeroMesa} ya está disponible.`;
     dialogo.close();
@@ -499,9 +511,37 @@ async function guardarMesa(accion, pax = null) {
   }
 }
 
-pasoPax.querySelectorAll('[data-pax]').forEach(boton => {
-  boton.addEventListener('click', () => guardarMesa(modoDialogo === 'unir' ? 'unir' : 'asignar', Number(boton.dataset.pax)));
+pasoHabitacion.addEventListener('submit', evento => {
+  evento.preventDefault();
+  if (guardando) return;
+  const habitacion = campoHabitacion.value.trim();
+  campoHabitacion.setCustomValidity(/^[0-9]{1,20}$/.test(habitacion)
+    ? '' : 'Escribe el número de habitación, usando de 1 a 20 dígitos.');
+  if (!campoHabitacion.reportValidity()) return;
+  campoHabitacion.value = habitacion;
+  document.getElementById('resumen-habitacion').textContent = `Habitación ${habitacion}`;
+  pasoHabitacion.hidden = true;
+  pasoPax.hidden = false;
+  mensajeDialogo.textContent = '';
+  pasoPax.querySelector('[data-pax]').focus();
 });
+
+pasoPax.querySelectorAll('[data-pax]').forEach(boton => {
+  boton.addEventListener('click', () => {
+    if (guardando) return;
+    guardarMesa(modoDialogo === 'unir' ? 'unir' : 'asignar', Number(boton.dataset.pax));
+  });
+});
+
+campoHabitacion.addEventListener('input', () => campoHabitacion.setCustomValidity(''));
+document.getElementById('volver-habitacion').addEventListener('click', () => {
+  if (guardando) return;
+  pasoPax.hidden = true;
+  pasoHabitacion.hidden = false;
+  mensajeDialogo.textContent = '';
+  campoHabitacion.focus();
+});
+
 filtroPiso.addEventListener('change', () => {
   limpiarArrastre();
   const estaciones = filtroPiso.value === 'alta' ? [4, 5, 6] : [1, 2, 3];

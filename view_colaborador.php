@@ -15,7 +15,8 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
     <meta name="csrf-mesas" content="<?= htmlspecialchars($_SESSION['csrf_mesas'], ENT_QUOTES, 'UTF-8') ?>">
     <title>L’Alsace · Panel de mesas</title>
     <link rel="stylesheet" href="styles/colaborador.css">
-    <script src="scriptsjs/mesas.js" defer></script>
+    <link rel="stylesheet" href="styles/asignacion.css?v=habitacion-botones-1">
+    <script src="scriptsjs/mesas.js?v=habitacion-botones-1" defer></script>
 </head>
 <body class="panel-costado">
     <main class="pantalla-mesas">
@@ -132,15 +133,31 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
                 <button class="cancelar-mesa boton-secundario" type="button">No, cancelar</button>
             </div>
         </div>
-        <div id="paso-pax" hidden>
-            <p>Selecciona la cantidad de personas:</p>
-            <div class="opciones-pax">
+        <form id="paso-habitacion" class="formulario-asignacion" hidden>
+            <p class="paso-asignacion">Paso 1 de 2 · Habitación</p>
+            <label for="habitacion">Número de habitación</label>
+            <input type="text" id="habitacion" name="habitacion"
+                   inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20"
+                   autocomplete="off" placeholder="Ej. 0042" required>
+            <div class="botones-dialogo">
+                <button type="submit" class="boton-principal">Continuar</button>
+                <button type="button" class="cancelar-mesa boton-secundario">Cancelar</button>
+            </div>
+        </form>
+        <div id="paso-pax" class="formulario-asignacion" hidden>
+            <p class="paso-asignacion">Paso 2 de 2 · Personas</p>
+            <p id="resumen-habitacion" class="resumen-asignacion"></p>
+            <p id="ayuda-pax" class="ayuda-asignacion">Toca la cantidad de personas para asignar la mesa.</p>
+            <div class="opciones-pax" role="group" aria-label="Cantidad de personas">
                 <button type="button" data-pax="1" aria-label="Asignar 1 persona">1</button>
                 <button type="button" data-pax="2" aria-label="Asignar 2 personas">2</button>
                 <button type="button" data-pax="3" aria-label="Asignar 3 personas">3</button>
                 <button type="button" data-pax="4" aria-label="Asignar 4 personas">4</button>
             </div>
-            <button class="cancelar-mesa boton-secundario" type="button">Cancelar</button>
+            <div class="botones-dialogo">
+                <button id="volver-habitacion" type="button" class="boton-secundario">Volver</button>
+                <button type="button" class="cancelar-mesa boton-secundario">Cancelar</button>
+            </div>
         </div>
         <p id="mensaje-dialogo" class="mensaje-dialogo" role="status"></p>
     </dialog>

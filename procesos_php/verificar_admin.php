@@ -23,8 +23,8 @@ try {
 
     $consulta = mysqli_prepare(
         $conection,
-        'SELECT id, nombre FROM colaborador
-         WHERE id = ? AND id_tipo_usuario IN (1, 2, 3) AND id_status_colab = 3'
+        'SELECT id, nombre, id_tipo_usuario FROM colaborador
+         WHERE id = ? AND id_tipo_usuario IN (1, 2) AND id_status_colab = 3'
     );
     mysqli_stmt_bind_param($consulta, 'i', $idSesion);
     mysqli_stmt_execute($consulta);
@@ -38,5 +38,5 @@ try {
 
 if (!$administrador) {
     http_response_code(403);
-    exit('Esta sección requiere una cuenta de administración activa.');
+    exit('Esta sección requiere una cuenta activa de administrador o supervisor.');
 }
