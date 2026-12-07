@@ -18,62 +18,138 @@ if (empty($_SESSION['csrf_admin'])) {
 
 $tipoActual = (int) $administrador['id_tipo_usuario'];
 $cargoActual = $tipoActual === 1 ? 'Administrador' : 'Supervisor';
-$vista = ($_GET['vista'] ?? '') === 'colaboradores' ? 'colaboradores' : 'nuevo';
+
+$vistaGet = $_GET['vista'] ?? '';
+if ($vistaGet === 'colaboradores') {
+    $vista = 'colaboradores';
+} elseif ($vistaGet === 'contrasena') {
+    $vista = 'contrasena';
+} else {
+    $vista = 'nuevo';
+}
+
 $mensaje = $_SESSION['mensaje_admin'] ?? '';
 unset($_SESSION['mensaje_admin']);
 $error = '';
 $nombre = '';
 $numeroTexto = '';
 $puestoAlta = '';
+$colaboradorCambio = null;
 
-// El mismo admin.php recibe el formulario y crea la cuenta.
+// El mismo admin.php recibe los formularios (crear cuenta y cambiar contraseña).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $vista = 'nuevo';
+    $accionPost = $_POST['accion'] ?? '';
     $csrf = $_POST['csrf'] ?? '';
-    $nombre = is_string($_POST['nombre'] ?? null) ? trim($_POST['nombre']) : '';
-    $numeroTexto = is_string($_POST['num_colab'] ?? null) ? trim($_POST['num_colab']) : '';
-    $numero = filter_var($numeroTexto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
-    $puestoAlta = filter_var($_POST['id_tipo_usuario'] ?? null, FILTER_VALIDATE_INT);
     $password = $_POST['contrasena'] ?? '';
     $confirmacion = $_POST['confirmar_contrasena'] ?? '';
-    $puestosPermitidos = $tipoActual === 1 ? [1, 2, 3, 4, 5, 6, 7] : [2, 3, 4, 5, 6, 7];
 
-    if (!is_string($csrf) || !hash_equals($_SESSION['csrf_admin'], $csrf)) {
-        $error = 'El formulario expiró. Recarga el panel e intenta nuevamente.';
-    } elseif (($_POST['accion'] ?? '') !== 'crear_colaborador') {
-        $error = 'La acción recibida no es válida.';
-    } elseif (preg_match('/^.{1,35}$/uD', $nombre) !== 1) {
-        $error = 'Escribe un nombre válido de hasta 35 caracteres.';
-    } elseif ($numero === false) {
-        $error = 'Escribe un número de colaborador válido.';
-    } elseif (!in_array($puestoAlta, $puestosPermitidos, true)) {
-        $error = 'No puedes registrar una cuenta con ese puesto.';
-    } elseif (!is_string($password) || !is_string($confirmacion) || strpos($password, "\0") !== false || preg_match('/^.{8,}$/usD', $password) !== 1 || trim($password) === '') {
-        $error = 'Escribe una contraseña válida de al menos 8 caracteres.';
-    } elseif (strlen($password) > 72) {
-        $error = 'La contraseña es demasiado larga. Utiliza una más corta.';
-    } elseif ($password !== $confirmacion) {
-        $error = 'Las contraseñas no coinciden.';
-    } else {
-        try {
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-            $estadoNuevo = 3;
-            $consulta = mysqli_prepare($conection,
-                'INSERT INTO colaborador (contrasena, nombre, num_colab, id_tipo_usuario, id_status_colab)
-                 VALUES (?, ?, ?, ?, ?)');
-            mysqli_stmt_bind_param($consulta, 'ssiii', $hash, $nombre, $numero, $puestoAlta, $estadoNuevo);
-            mysqli_stmt_execute($consulta);
-            mysqli_stmt_close($consulta);
-            $_SESSION['mensaje_admin'] = 'Cuenta creada correctamente. El colaborador ya puede iniciar sesión.';
-            // La lista conserva la protección original de las cuentas administradoras.
-            header('Location: admin.php' . ($puestoAlta === 1 ? '' : '?vista=colaboradores'), true, 303);
-            exit;
-        } catch (mysqli_sql_exception $e) {
-            error_log('Error al crear colaborador: ' . $e->getMessage());
-            $error = (int) $e->getCode() === 1062
-                ? 'Ese número de colaborador ya está registrado.'
-                : 'No se pudo crear la cuenta. Revisa los datos e intenta nuevamente.';
+    if ($accionPost === 'cambiar_contrasena') {
+        // ---------- CAMBIAR CONTRASEÑA DE UN COLABORADOR EXISTENTE ----------
+        $vista = 'contrasena';
+        $idCambio = filter_var($_POST['id_colaborador'] ?? null, FILTER_VALIDATE_INT);
+
+        if (!is_string($csrf) || !hash_equals($_SESSION['csrf_admin'], $csrf)) {
+            $error = 'El formulario expiró. Recarga el panel e intenta nuevamente.';
+        } elseif ($idCambio === false || $idCambio === null) {
+            $error = 'El colaborador seleccionado no es válido.';
+        } elseif ($idCambio === (int) $administrador['id']) {
+            $error = 'Tu cuenta actual no se puede modificar desde aquí.';
+        } elseif (!is_string($password) || !is_string($confirmacion) || strpos($password, "\0") !== false || preg_match('/^.{8,}$/usD', $password) !== 1 || trim($password) === '') {
+            $error = 'Escribe una contraseña válida de al menos 8 caracteres.';
+        } elseif (strlen($password) > 72) {
+            $error = 'La contraseña es demasiado larga. Utiliza una más corta.';
+        } elseif ($password !== $confirmacion) {
+            $error = 'Las contraseñas no coinciden.';
+        } else {
+            try {
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $consulta = mysqli_prepare($conection,
+                    'UPDATE colaborador SET contrasena = ?
+                     WHERE id = ? AND id_tipo_usuario <> 1 AND id_status_colab IN (2, 3)');
+                mysqli_stmt_bind_param($consulta, 'si', $hash, $idCambio);
+                mysqli_stmt_execute($consulta);
+                $filas = mysqli_stmt_affected_rows($consulta);
+                mysqli_stmt_close($consulta);
+
+                $_SESSION['mensaje_admin'] = $filas === 1
+                    ? 'Contraseña actualizada correctamente.'
+                    : 'No se encontró al colaborador o no se puede modificar.';
+                header('Location: admin.php?vista=colaboradores', true, 303);
+                exit;
+            } catch (mysqli_sql_exception $e) {
+                error_log('Error al cambiar contraseña: ' . $e->getMessage());
+                $error = 'No se pudo cambiar la contraseña. Intenta nuevamente.';
+            }
         }
+    } else {
+        // ---------- CREAR COLABORADOR ----------
+        $vista = 'nuevo';
+        $nombre = is_string($_POST['nombre'] ?? null) ? trim($_POST['nombre']) : '';
+        $numeroTexto = is_string($_POST['num_colab'] ?? null) ? trim($_POST['num_colab']) : '';
+        $numero = filter_var($numeroTexto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
+        $puestoAlta = filter_var($_POST['id_tipo_usuario'] ?? null, FILTER_VALIDATE_INT);
+        $puestosPermitidos = $tipoActual === 1 ? [1, 2, 3, 4, 5, 6, 7] : [2, 3, 4, 5, 6, 7];
+
+        if (!is_string($csrf) || !hash_equals($_SESSION['csrf_admin'], $csrf)) {
+            $error = 'El formulario expiró. Recarga el panel e intenta nuevamente.';
+        } elseif ($accionPost !== 'crear_colaborador') {
+            $error = 'La acción recibida no es válida.';
+        } elseif (preg_match('/^.{1,35}$/uD', $nombre) !== 1) {
+            $error = 'Escribe un nombre válido de hasta 35 caracteres.';
+        } elseif ($numero === false) {
+            $error = 'Escribe un número de colaborador válido.';
+        } elseif (!in_array($puestoAlta, $puestosPermitidos, true)) {
+            $error = 'No puedes registrar una cuenta con ese puesto.';
+        } elseif (!is_string($password) || !is_string($confirmacion) || strpos($password, "\0") !== false || preg_match('/^.{8,}$/usD', $password) !== 1 || trim($password) === '') {
+            $error = 'Escribe una contraseña válida de al menos 8 caracteres.';
+        } elseif (strlen($password) > 72) {
+            $error = 'La contraseña es demasiado larga. Utiliza una más corta.';
+        } elseif ($password !== $confirmacion) {
+            $error = 'Las contraseñas no coinciden.';
+        } else {
+            try {
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+                $estadoNuevo = 3;
+                $consulta = mysqli_prepare($conection,
+                    'INSERT INTO colaborador (contrasena, nombre, num_colab, id_tipo_usuario, id_status_colab)
+                     VALUES (?, ?, ?, ?, ?)');
+                mysqli_stmt_bind_param($consulta, 'ssiii', $hash, $nombre, $numero, $puestoAlta, $estadoNuevo);
+                mysqli_stmt_execute($consulta);
+                mysqli_stmt_close($consulta);
+                $_SESSION['mensaje_admin'] = 'Cuenta creada correctamente. El colaborador ya puede iniciar sesión.';
+                // La lista conserva la protección original de las cuentas administradoras.
+                header('Location: admin.php' . ($puestoAlta === 1 ? '' : '?vista=colaboradores'), true, 303);
+                exit;
+            } catch (mysqli_sql_exception $e) {
+                error_log('Error al crear colaborador: ' . $e->getMessage());
+                $error = (int) $e->getCode() === 1062
+                    ? 'Ese número de colaborador ya está registrado.'
+                    : 'No se pudo crear la cuenta. Revisa los datos e intenta nuevamente.';
+            }
+        }
+    }
+}
+
+// Carga del colaborador al que se le cambiará la contraseña.
+if ($vista === 'contrasena') {
+    $idObjetivo = filter_var($_POST['id_colaborador'] ?? ($_GET['id'] ?? null), FILTER_VALIDATE_INT);
+    if ($idObjetivo !== false && $idObjetivo !== null && $idObjetivo !== (int) $administrador['id']) {
+        try {
+            $consulta = mysqli_prepare($conection,
+                'SELECT id, nombre, num_colab FROM colaborador
+                 WHERE id = ? AND id_tipo_usuario <> 1 AND id_status_colab IN (2, 3)');
+            mysqli_stmt_bind_param($consulta, 'i', $idObjetivo);
+            mysqli_stmt_execute($consulta);
+            $colaboradorCambio = mysqli_fetch_assoc(mysqli_stmt_get_result($consulta)) ?: null;
+            mysqli_stmt_close($consulta);
+        } catch (mysqli_sql_exception $e) {
+            error_log('Error al consultar colaborador: ' . $e->getMessage());
+        }
+    }
+    if ($colaboradorCambio === null) {
+        $_SESSION['mensaje_admin'] = 'No se encontró al colaborador o no se puede modificar.';
+        header('Location: admin.php?vista=colaboradores', true, 303);
+        exit;
     }
 }
 
@@ -82,7 +158,15 @@ $puesto = filter_var($_GET['puesto'] ?? 0, FILTER_VALIDATE_INT);
 if (!in_array($puesto, [0, 2, 3, 4, 5, 6, 7], true)) {
     $puesto = 0;
 }
-$titulo = $vista === 'colaboradores' ? 'Colaboradores registrados' : 'Nuevo colaborador';
+
+if ($vista === 'colaboradores') {
+    $titulo = 'Colaboradores registrados';
+} elseif ($vista === 'contrasena') {
+    $titulo = 'Cambiar contraseña';
+} else {
+    $titulo = 'Nuevo colaborador';
+}
+$enSeccionColaboradores = in_array($vista, ['colaboradores', 'contrasena'], true);
 $usuarios = null;
 $cantidad = 0;
 
@@ -121,7 +205,7 @@ try {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= texto($titulo) ?> | Administración</title>
-    <link rel="stylesheet" href="styles/admin.css?v=restaurado1">
+    <link rel="stylesheet" href="styles/admin.css?v=restaurado2">
     <script src="scriptsjs/admin_colaboradores.js?v=restaurado1" defer></script>
 </head>
 <body>
@@ -134,8 +218,8 @@ try {
             <nav aria-label="Navegación de administración">
                 <a href="admin.php" class="enlace-menu <?= $vista === 'nuevo' ? 'seleccionado' : '' ?>"
                    <?= $vista === 'nuevo' ? 'aria-current="page"' : '' ?>>Nuevo colaborador</a>
-                <a href="admin.php?vista=colaboradores" class="enlace-menu <?= $vista === 'colaboradores' ? 'seleccionado' : '' ?>"
-                   <?= $vista === 'colaboradores' ? 'aria-current="page"' : '' ?>>Colaboradores</a>
+                <a href="admin.php?vista=colaboradores" class="enlace-menu <?= $enSeccionColaboradores ? 'seleccionado' : '' ?>"
+                   <?= $enSeccionColaboradores ? 'aria-current="page"' : '' ?>>Colaboradores</a>
             </nav>
             <div class="perfil">
                 <strong><?= texto($administrador['nombre']) ?></strong>
@@ -149,15 +233,21 @@ try {
 
         <main class="contenido-admin">
             <header class="barra-superior">
-                <p>Administración / <?= $vista === 'colaboradores' ? 'Colaboradores' : 'Nuevo colaborador' ?></p>
+                <p>Administración / <?= $vista === 'nuevo' ? 'Nuevo colaborador' : 'Colaboradores' ?><?= $vista === 'contrasena' ? ' / Cambiar contraseña' : '' ?></p>
                 <span class="distintivo"><?= texto($cargoActual) ?></span>
             </header>
             <section class="encabezado" aria-labelledby="titulo">
                 <p class="antetitulo">CONTROL DE ACCESOS</p>
                 <h1 id="titulo"><?= texto($titulo) ?></h1>
-                <p><?= $vista === 'colaboradores'
-                    ? 'Administra las cuentas activas e inactivas del personal.'
-                    : 'Completa los datos del colaborador y establece su contraseña de acceso.' ?></p>
+                <p><?php
+                    if ($vista === 'colaboradores') {
+                        echo 'Administra las cuentas activas e inactivas del personal.';
+                    } elseif ($vista === 'contrasena') {
+                        echo 'Establece una nueva contraseña de acceso para el colaborador seleccionado.';
+                    } else {
+                        echo 'Completa los datos del colaborador y establece su contraseña de acceso.';
+                    }
+                ?></p>
             </section>
 
             <?php if ($mensaje !== ''): ?><p class="mensaje" role="status"><?= texto($mensaje) ?></p><?php endif; ?>
@@ -207,6 +297,38 @@ try {
                     </form>
                 </section>
                 <footer class="ayuda"><strong>Cuenta activa al crearla</strong><p>El colaborador podrá iniciar sesión con el número y la contraseña que establezcas.</p></footer>
+
+            <?php elseif ($vista === 'contrasena'): ?>
+                <?php $textoConfirmar = '¿Seguro que quieres cambiar la contraseña de ' . $colaboradorCambio['nombre'] . '? La contraseña anterior dejará de funcionar.'; ?>
+                <section class="tarjeta" aria-label="Cambiar contraseña de colaborador">
+                    <form action="admin.php" method="POST" onsubmit="return confirm(<?= texto(json_encode($textoConfirmar, JSON_UNESCAPED_UNICODE)) ?>);">
+                        <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+                        <input type="hidden" name="accion" value="cambiar_contrasena">
+                        <input type="hidden" name="id_colaborador" value="<?= (int) $colaboradorCambio['id'] ?>">
+                        <div class="filtros">
+                            <div class="campo-buscar">
+                                <label for="colaborador-destino">Colaborador</label>
+                                <input type="text" id="colaborador-destino" value="<?= texto($colaboradorCambio['nombre']) ?> · N.º <?= texto($colaboradorCambio['num_colab']) ?>" disabled>
+                            </div>
+                        </div>
+                        <div class="filtros">
+                            <div class="campo-buscar">
+                                <label for="nueva-password">Nueva contraseña</label>
+                                <input type="password" id="nueva-password" name="contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
+                            </div>
+                            <div class="campo-buscar">
+                                <label for="confirmar-nueva-password">Repetir contraseña</label>
+                                <input type="password" id="confirmar-nueva-password" name="confirmar_contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
+                            </div>
+                        </div>
+                        <div class="filtros">
+                            <button class="boton aceptar" type="submit">Guardar nueva contraseña</button>
+                            <a class="enlace-menu" href="admin.php?vista=colaboradores">Cancelar</a>
+                        </div>
+                    </form>
+                </section>
+                <footer class="ayuda"><strong>Cambio de contraseña</strong><p>El colaborador deberá iniciar sesión con la nueva contraseña. La anterior dejará de funcionar de inmediato.</p></footer>
+
             <?php else: ?>
                 <section class="tarjeta" aria-label="Lista de colaboradores">
                     <form class="filtros" action="admin.php" method="GET">
@@ -245,6 +367,9 @@ try {
                                                 <input type="hidden" name="buscar" value="<?= texto($buscar) ?>">
                                                 <input type="hidden" name="puesto" value="<?= $puesto ?>">
                                                 <input type="hidden" name="confirmar_eliminacion" value="0">
+                                                <?php if (!$esCuentaPropia): ?>
+                                                    <a class="boton boton-contrasena" href="admin.php?vista=contrasena&amp;id=<?= (int) $usuario['id'] ?>" aria-label="Cambiar contraseña de <?= texto($usuario['nombre']) ?>">Cambiar contraseña</a>
+                                                <?php endif; ?>
                                                 <?php if ((int) $usuario['id_status_colab'] === 3): ?>
                                                     <button type="submit" name="accion" value="inactivar" class="boton aceptar" aria-label="Inactivar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Desactivar</button>
                                                 <?php else: ?>

@@ -417,3 +417,13 @@ td:first-child {
     width: 100%;
   }
 }
+a.boton {
+  text-decoration: none;
+}
+.boton-contrasena {
+  background: var(--suave);
+  color: var(--cafe);
+}
+.boton-contrasena:hover {
+  background: #e9dfd6;
+}
