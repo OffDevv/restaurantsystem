@@ -202,193 +202,213 @@ try {
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= texto($titulo) ?> | Administración</title>
-    <link rel="stylesheet" href="styles/admin.css?v=restaurado2">
-    <script src="scriptsjs/admin_colaboradores.js?v=restaurado1" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><?= texto($titulo) ?> | Administración</title>
+  <link rel="stylesheet" href="styles/admin.css?v=diseno2">
+  <script src="scriptsjs/admin_colaboradores.js?v=restaurado1" defer></script>
 </head>
 <body>
-    <div class="panel-admin">
-        <aside class="barra-lateral">
-            <a class="marca" href="view_colaborador.php" aria-label="Volver al panel de mesas">
-                <img src="images/logo.png" alt="Valentín Imperial Riviera Maya">
-            </a>
-            <p class="etiqueta-menu">ADMINISTRACIÓN</p>
-            <nav aria-label="Navegación de administración">
-                <a href="admin.php" class="enlace-menu <?= $vista === 'nuevo' ? 'seleccionado' : '' ?>"
-                   <?= $vista === 'nuevo' ? 'aria-current="page"' : '' ?>>Nuevo colaborador</a>
-                <a href="admin.php?vista=colaboradores" class="enlace-menu <?= $enSeccionColaboradores ? 'seleccionado' : '' ?>"
-                   <?= $enSeccionColaboradores ? 'aria-current="page"' : '' ?>>Colaboradores</a>
-            </nav>
-            <div class="perfil">
-                <strong><?= texto($administrador['nombre']) ?></strong>
-                <span><?= texto($cargoActual) ?> · Valentín Imperial</span>
-                <form action="procesos_php/cerrar_sesion.php" method="POST">
-                    <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
-                    <button class="salir" type="submit">Cerrar sesión</button>
-                </form>
-            </div>
-        </aside>
-
-        <main class="contenido-admin">
-            <header class="barra-superior">
-                <p>Administración / <?= $vista === 'nuevo' ? 'Nuevo colaborador' : 'Colaboradores' ?><?= $vista === 'contrasena' ? ' / Cambiar contraseña' : '' ?></p>
-                <span class="distintivo"><?= texto($cargoActual) ?></span>
-            </header>
-            <section class="encabezado" aria-labelledby="titulo">
-                <p class="antetitulo">CONTROL DE ACCESOS</p>
-                <h1 id="titulo"><?= texto($titulo) ?></h1>
-                <p><?php
-                    if ($vista === 'colaboradores') {
-                        echo 'Administra las cuentas activas e inactivas del personal.';
-                    } elseif ($vista === 'contrasena') {
-                        echo 'Establece una nueva contraseña de acceso para el colaborador seleccionado.';
-                    } else {
-                        echo 'Completa los datos del colaborador y establece su contraseña de acceso.';
-                    }
-                ?></p>
-            </section>
-
-            <?php if ($mensaje !== ''): ?><p class="mensaje" role="status"><?= texto($mensaje) ?></p><?php endif; ?>
-            <?php if ($error !== ''): ?><p class="mensaje" role="alert"><?= texto($error) ?></p><?php endif; ?>
-
-            <?php if ($vista === 'nuevo'): ?>
-                <section class="tarjeta" aria-label="Registro de un nuevo colaborador">
-                    <form action="admin.php" method="POST">
-                        <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
-                        <input type="hidden" name="accion" value="crear_colaborador">
-                        <div class="filtros">
-                            <div class="campo-buscar">
-                                <label for="nombre">Nombre del colaborador</label>
-                                <input type="text" id="nombre" name="nombre" maxlength="35" value="<?= texto($nombre) ?>" placeholder="Nombre y apellidos" autocomplete="off" required>
-                            </div>
-                        </div>
-                        <div class="filtros">
-                            <div class="campo-buscar">
-                                <label for="numero">Número de colaborador</label>
-                                <input type="text" id="numero" name="num_colab" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="<?= texto($numeroTexto) ?>" placeholder="Ej. 12345678" autocomplete="off" required>
-                            </div>
-                            <div class="campo-puesto">
-                                <label for="puesto-alta">Puesto</label>
-                                <select id="puesto-alta" name="id_tipo_usuario" required>
-                                    <option value="">Elige un cargo</option>
-                                    <?php foreach ($puestos as $cargo): ?>
-                                        <?php if ((int) $cargo['id'] === 1 && $tipoActual !== 1) continue; ?>
-                                        <option value="<?= (int) $cargo['id'] ?>" <?= (string) $puestoAlta === (string) $cargo['id'] ? 'selected' : '' ?>><?= texto(nombrePuesto((int) $cargo['id'], $cargo['tipo_usuario_'])) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="filtros">
-                            <div class="campo-buscar">
-                                <label for="password">Contraseña de acceso</label>
-                                <input type="password" id="password" name="contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
-                            </div>
-                            <div class="campo-buscar">
-                                <label for="confirmar-password">Repetir contraseña</label>
-                                <input type="password" id="confirmar-password" name="confirmar_contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
-                            </div>
-                        </div>
-                        <div class="filtros">
-                            <button class="boton aceptar" type="submit">Crear colaborador</button>
-                            <a class="enlace-menu" href="admin.php?vista=colaboradores">Ver colaboradores</a>
-                        </div>
-                    </form>
-                </section>
-                <footer class="ayuda"><strong>Cuenta activa al crearla</strong><p>El colaborador podrá iniciar sesión con el número y la contraseña que establezcas.</p></footer>
-
-            <?php elseif ($vista === 'contrasena'): ?>
-                <?php $textoConfirmar = '¿Seguro que quieres cambiar la contraseña de ' . $colaboradorCambio['nombre'] . '? La contraseña anterior dejará de funcionar.'; ?>
-                <section class="tarjeta" aria-label="Cambiar contraseña de colaborador">
-                    <form action="admin.php" method="POST" onsubmit="return confirm(<?= texto(json_encode($textoConfirmar, JSON_UNESCAPED_UNICODE)) ?>);">
-                        <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
-                        <input type="hidden" name="accion" value="cambiar_contrasena">
-                        <input type="hidden" name="id_colaborador" value="<?= (int) $colaboradorCambio['id'] ?>">
-                        <div class="filtros">
-                            <div class="campo-buscar">
-                                <label for="colaborador-destino">Colaborador</label>
-                                <input type="text" id="colaborador-destino" value="<?= texto($colaboradorCambio['nombre']) ?> · N.º <?= texto($colaboradorCambio['num_colab']) ?>" disabled>
-                            </div>
-                        </div>
-                        <div class="filtros">
-                            <div class="campo-buscar">
-                                <label for="nueva-password">Nueva contraseña</label>
-                                <input type="password" id="nueva-password" name="contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
-                            </div>
-                            <div class="campo-buscar">
-                                <label for="confirmar-nueva-password">Repetir contraseña</label>
-                                <input type="password" id="confirmar-nueva-password" name="confirmar_contrasena" minlength="8" maxlength="72" autocomplete="new-password" required>
-                            </div>
-                        </div>
-                        <div class="filtros">
-                            <button class="boton aceptar" type="submit">Guardar nueva contraseña</button>
-                            <a class="enlace-menu" href="admin.php?vista=colaboradores">Cancelar</a>
-                        </div>
-                    </form>
-                </section>
-                <footer class="ayuda"><strong>Cambio de contraseña</strong><p>El colaborador deberá iniciar sesión con la nueva contraseña. La anterior dejará de funcionar de inmediato.</p></footer>
-
-            <?php else: ?>
-                <section class="tarjeta" aria-label="Lista de colaboradores">
-                    <form class="filtros" action="admin.php" method="GET">
-                        <input type="hidden" name="vista" value="colaboradores">
-                        <div class="campo-buscar">
-                            <label for="buscar">Buscar colaborador</label>
-                            <input type="search" id="buscar" name="buscar" value="<?= texto($buscar) ?>" placeholder="Nombre o número de colaborador">
-                        </div>
-                        <div class="campo-puesto">
-                            <label for="puesto">Puesto</label>
-                            <select id="puesto" name="puesto">
-                                <option value="0">Todos los puestos</option>
-                                <?php foreach ($puestos as $cargo): ?>
-                                    <?php if ((int) $cargo['id'] === 1) continue; ?>
-                                    <option value="<?= (int) $cargo['id'] ?>" <?= $puesto === (int) $cargo['id'] ? 'selected' : '' ?>><?= texto(nombrePuesto((int) $cargo['id'], $cargo['tipo_usuario_'])) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <button class="boton boton-filtrar" type="submit">Filtrar</button>
-                    </form>
-                    <div class="contenedor-tabla">
-                        <table>
-                            <thead><tr><th scope="col">Nombre del colaborador</th><th scope="col">N.º colaborador</th><th scope="col">Puesto</th><th scope="col">Acciones</th></tr></thead>
-                            <tbody>
-                                <?php if ($cantidad === 0): ?><tr><td colspan="4" class="sin-resultados">No hay colaboradores que coincidan con esta consulta.</td></tr><?php endif; ?>
-                                <?php while ($usuario = mysqli_fetch_assoc($usuarios)): ?>
-                                    <?php $esCuentaPropia = (int) $usuario['id'] === (int) $administrador['id']; ?>
-                                    <tr>
-                                        <td><?= texto($usuario['nombre']) ?></td>
-                                        <td><?= texto($usuario['num_colab']) ?></td>
-                                        <td><?= texto(nombrePuesto((int) $usuario['id_tipo_usuario'], $usuario['tipo_usuario_'])) ?></td>
-                                        <td>
-                                            <form class="acciones acciones-colaborador" action="procesos_php/gestionar_colaborador.php" method="POST" data-nombre="<?= texto($usuario['nombre']) ?>">
-                                                <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
-                                                <input type="hidden" name="id_colaborador" value="<?= (int) $usuario['id'] ?>">
-                                                <input type="hidden" name="buscar" value="<?= texto($buscar) ?>">
-                                                <input type="hidden" name="puesto" value="<?= $puesto ?>">
-                                                <input type="hidden" name="confirmar_eliminacion" value="0">
-                                                <?php if (!$esCuentaPropia): ?>
-                                                    <a class="boton boton-contrasena" href="admin.php?vista=contrasena&amp;id=<?= (int) $usuario['id'] ?>" aria-label="Cambiar contraseña de <?= texto($usuario['nombre']) ?>">Cambiar contraseña</a>
-                                                <?php endif; ?>
-                                                <?php if ((int) $usuario['id_status_colab'] === 3): ?>
-                                                    <button type="submit" name="accion" value="inactivar" class="boton aceptar" aria-label="Inactivar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Desactivar</button>
-                                                <?php else: ?>
-                                                    <button type="submit" name="accion" value="activar" class="boton aceptar" aria-label="Activar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Activar</button>
-                                                <?php endif; ?>
-                                                <button type="submit" name="accion" value="eliminar" class="boton rechazar" aria-label="Eliminar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Eliminar</button>
-                                            </form>
-                                            <?php if ($esCuentaPropia): ?><small>Tu cuenta actual no se puede modificar desde aquí.</small><?php endif; ?>
-                                        </td>
-                                    </tr>
-                                <?php endwhile; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="pie-tabla"><span><?= $cantidad ?> resultado<?= $cantidad === 1 ? '' : 's' ?> en esta consulta</span><span>Últimos registros primero</span></div>
-                </section>
-                <footer class="ayuda"><strong>Control de acceso del personal</strong><p>Inactivar conserva la cuenta y bloquea el acceso. Activar lo restablece. Eliminar es permanente.</p><noscript>Activa JavaScript para confirmar la eliminación de una cuenta.</noscript></footer>
-            <?php endif; ?>
-        </main>
+<div class="panel-admin">
+  <aside class="barra-lateral" aria-label="Administración del personal">
+    <a class="marca" href="view_colaborador.php" aria-label="Volver al panel de mesas">
+      <img src="images/logo.png" alt="Valentín Imperial Riviera Maya">
+    </a>
+    <p class="etiqueta-menu">ADMINISTRACIÓN</p>
+    <nav aria-label="Secciones de administración">
+      <a href="admin.php" class="enlace-menu <?= $vista === 'nuevo' ? 'seleccionado' : '' ?>" <?= $vista === 'nuevo' ? 'aria-current="page"' : '' ?>>Nuevo colaborador</a>
+      <a href="admin.php?vista=colaboradores" class="enlace-menu <?= $enSeccionColaboradores ? 'seleccionado' : '' ?>" <?= $enSeccionColaboradores ? 'aria-current="page"' : '' ?>>Colaboradores</a>
+    </nav>
+    <div class="perfil">
+      <div class="datos-perfil">
+        <strong><?= texto($administrador['nombre']) ?></strong>
+        <span><?= texto($cargoActual) ?></span>
+      </div>
+      <form action="procesos_php/cerrar_sesion.php" method="POST">
+        <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+        <button class="salir" type="submit">Cerrar sesión</button>
+      </form>
     </div>
+  </aside>
+
+  <main class="contenido-admin">
+    <header class="barra-superior">
+      <p>Administración <span aria-hidden="true">/</span> <?= $vista === 'nuevo' ? 'Nuevo colaborador' : 'Colaboradores' ?><?= $vista === 'contrasena' ? ' / Cambiar contraseña' : '' ?></p>
+      <span class="distintivo"><?= texto($cargoActual) ?></span>
+    </header>
+    <section class="encabezado" aria-labelledby="titulo">
+      <p class="antetitulo">GESTIÓN DEL EQUIPO</p>
+      <h1 id="titulo"><?= texto($titulo) ?></h1>
+      <p><?php
+        if ($vista === 'colaboradores') {
+            echo 'Consulta al personal y administra sus accesos.';
+        } elseif ($vista === 'contrasena') {
+            echo 'Define y confirma la nueva contraseña del colaborador seleccionado.';
+        } else {
+            echo 'Agrega a una persona al equipo y prepara su acceso a la plataforma.';
+        }
+      ?></p>
+    </section>
+
+    <?php if ($mensaje !== ''): $esAltaReciente = strpos((string) $mensaje, 'Cuenta creada correctamente.') === 0; ?>
+      <div class="mensaje <?= $esAltaReciente ? 'mensaje-exito' : 'mensaje-info' ?>" role="status" aria-live="polite">
+        
+        <div><strong><?= $esAltaReciente ? 'Colaborador creado' : 'Colaborador eliminado' ?></strong><p><?= texto($mensaje) ?></p></div>
+      </div>
+    <?php endif; ?>
+    <?php if ($error !== ''): ?>
+      <div class="mensaje mensaje-error" role="alert">
+        <span class="simbolo-aviso" aria-hidden="true">!</span>
+        <div><strong>Revisa los datos del formulario</strong><p><?= texto($error) ?></p></div>
+      </div>
+    <?php endif; ?>
+
+    <?php if ($vista === 'nuevo'): ?>
+      <section class="tarjeta" aria-labelledby="titulo-registro">
+        <div class="cabecera-tarjeta">
+          <div><h2 id="titulo-registro">Datos del nuevo colaborador</h2><p>Todos los campos son obligatorios.</p></div>
+          <span class="estado estado-activo">Se crea activa</span>
+        </div>
+        <form class="formulario" action="admin.php" method="POST">
+          <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+          <input type="hidden" name="accion" value="crear_colaborador">
+          <div class="campos">
+            <div class="campo campo-completo">
+              <label for="nombre">Nombre del colaborador</label>
+              <input type="text" id="nombre" name="nombre" maxlength="35" value="<?= texto($nombre) ?>" placeholder="Nombre y apellidos" autocomplete="off" aria-describedby="ayuda-nombre" required>
+              <small id="ayuda-nombre">Hasta 35 caracteres.</small>
+            </div>
+            <div class="campo">
+              <label for="numero">Número de colaborador</label>
+              <input type="text" id="numero" name="num_colab" inputmode="numeric" pattern="[0-9]+" maxlength="10" value="<?= texto($numeroTexto) ?>" placeholder="Ej. 12345678" autocomplete="off" aria-describedby="ayuda-numero" required>
+              <small id="ayuda-numero">Hasta 10 dígitos.</small>
+            </div>
+            <div class="campo">
+              <label for="puesto-alta">Puesto</label>
+              <select id="puesto-alta" name="id_tipo_usuario" aria-describedby="ayuda-puesto" required>
+                <option value="">Elige un cargo</option>
+                <?php foreach ($puestos as $cargo): ?>
+                  <?php if ((int) $cargo['id'] === 1 && $tipoActual !== 1) continue; ?>
+                  <option value="<?= (int) $cargo['id'] ?>" <?= (string) $puestoAlta === (string) $cargo['id'] ? 'selected' : '' ?>><?= texto(nombrePuesto((int) $cargo['id'], $cargo['tipo_usuario_'])) ?></option>
+                <?php endforeach; ?>
+              </select>
+              <small id="ayuda-puesto">Selecciona el puesto que desempeña.</small>
+            </div>
+            <div class="campo">
+              <label for="password">Contraseña de acceso</label>
+              <input type="password" id="password" name="contrasena" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayuda-clave" required>
+              <small id="ayuda-clave">Mínimo 8 caracteres.</small>
+            </div>
+            <div class="campo">
+              <label for="confirmar-password">Repetir contraseña</label>
+              <input type="password" id="confirmar-password" name="confirmar_contrasena" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayuda-confirmacion" required>
+              <small id="ayuda-confirmacion">Debe coincidir con la contraseña de acceso.</small>
+            </div>
+          </div>
+          <div class="pie-formulario">
+            <p>La cuenta quedará activa y podrá iniciar sesión al completar el registro.</p>
+            <div class="botones-formulario">
+              <a class="boton boton-secundario" href="admin.php?vista=colaboradores">Ver colaboradores</a>
+              <button class="boton aceptar" type="submit">Crear colaborador</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+    <?php elseif ($vista === 'contrasena'): ?>
+      <?php $textoConfirmar = '¿Seguro que quieres cambiar la contraseña de ' . $colaboradorCambio['nombre'] . '? La contraseña anterior dejará de funcionar.'; ?>
+      <section class="tarjeta" aria-labelledby="titulo-cambio">
+        <div class="cabecera-tarjeta"><div><h2 id="titulo-cambio">Credenciales de acceso</h2><p>Comprueba el destinatario antes de guardar.</p></div></div>
+        <form class="formulario" action="admin.php" method="POST" onsubmit="return confirm(<?= texto(json_encode($textoConfirmar, JSON_UNESCAPED_UNICODE)) ?>);">
+          <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+          <input type="hidden" name="accion" value="cambiar_contrasena">
+          <input type="hidden" name="id_colaborador" value="<?= (int) $colaboradorCambio['id'] ?>">
+          <div class="campos">
+            <div class="campo campo-completo">
+              <label for="colaborador-destino">Colaborador</label>
+              <input type="text" id="colaborador-destino" value="<?= texto($colaboradorCambio['nombre']) ?> · N.º <?= texto($colaboradorCambio['num_colab']) ?>" disabled>
+            </div>
+            <div class="campo">
+              <label for="nueva-password">Nueva contraseña</label>
+              <input type="password" id="nueva-password" name="contrasena" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayuda-nueva-clave" required>
+              <small id="ayuda-nueva-clave">Mínimo 8 caracteres. Límite: 72 bytes.</small>
+            </div>
+            <div class="campo">
+              <label for="confirmar-nueva-password">Repetir contraseña</label>
+              <input type="password" id="confirmar-nueva-password" name="confirmar_contrasena" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="ayuda-repetir-clave" required>
+              <small id="ayuda-repetir-clave">Escribe exactamente la misma contraseña.</small>
+            </div>
+          </div>
+          <div class="pie-formulario">
+            <p>Al guardar, la contraseña anterior dejará de funcionar.</p>
+            <div class="botones-formulario">
+              <a class="boton boton-secundario" href="admin.php?vista=colaboradores">Cancelar</a>
+              <button class="boton aceptar" type="submit">Guardar nueva contraseña</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+    <?php else: ?>
+      <section class="tarjeta" aria-label="Lista de colaboradores">
+        <form class="filtros" action="admin.php" method="GET">
+          <input type="hidden" name="vista" value="colaboradores">
+          <div class="campo campo-buscar">
+            <label for="buscar">Buscar colaborador</label>
+            <input type="search" id="buscar" name="buscar" value="<?= texto($buscar) ?>" placeholder="Nombre o número de colaborador">
+          </div>
+          <div class="campo campo-puesto">
+            <label for="puesto">Puesto</label>
+            <select id="puesto" name="puesto">
+              <option value="0">Todos los puestos</option>
+              <?php foreach ($puestos as $cargo): ?>
+                <?php if ((int) $cargo['id'] === 1) continue; ?>
+                <option value="<?= (int) $cargo['id'] ?>" <?= $puesto === (int) $cargo['id'] ? 'selected' : '' ?>><?= texto(nombrePuesto((int) $cargo['id'], $cargo['tipo_usuario_'])) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <button class="boton boton-filtrar" type="submit">Filtrar</button>
+        </form>
+        <div class="contenedor-tabla">
+          <table role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Nombre del colaborador</th><th scope="col" role="columnheader">N.º colaborador</th><th scope="col" role="columnheader">Puesto</th><th scope="col" role="columnheader">Acciones</th></tr></thead>
+            <tbody role="rowgroup">
+              <?php if ($cantidad === 0): ?><tr role="row"><td colspan="4" class="sin-resultados" role="cell">No hay colaboradores que coincidan con esta consulta.</td></tr><?php endif; ?>
+              <?php while ($usuario = mysqli_fetch_assoc($usuarios)): ?>
+                <?php $esCuentaPropia = (int) $usuario['id'] === (int) $administrador['id']; $activaVisual = (int) $usuario['id_status_colab'] === 3; ?>
+                <tr role="row">
+                  <td data-etiqueta="Nombre del colaborador" role="cell"><div class="nombre-cuenta"><strong><?= texto($usuario['nombre']) ?></strong><span class="estado <?= $activaVisual ? 'estado-activo' : 'estado-inactivo' ?>"><?= $activaVisual ? 'Activa' : 'Inactiva' ?></span></div></td>
+                  <td data-etiqueta="N.º colaborador" role="cell"><span class="numero-cuenta"><?= texto($usuario['num_colab']) ?></span></td>
+                  <td data-etiqueta="Puesto" role="cell"><?= texto(nombrePuesto((int) $usuario['id_tipo_usuario'], $usuario['tipo_usuario_'])) ?></td>
+                  <td data-etiqueta="Acciones" role="cell">
+                    <form class="acciones acciones-colaborador" action="procesos_php/gestionar_colaborador.php" method="POST" data-nombre="<?= texto($usuario['nombre']) ?>">
+                      <input type="hidden" name="csrf" value="<?= texto($_SESSION['csrf_admin']) ?>">
+                      <input type="hidden" name="id_colaborador" value="<?= (int) $usuario['id'] ?>">
+                      <input type="hidden" name="buscar" value="<?= texto($buscar) ?>">
+                      <input type="hidden" name="puesto" value="<?= $puesto ?>">
+                      <input type="hidden" name="confirmar_eliminacion" value="0">
+                      <?php if (!$esCuentaPropia): ?>
+                        <a class="boton boton-contrasena" href="admin.php?vista=contrasena&amp;id=<?= (int) $usuario['id'] ?>" aria-label="Cambiar contraseña de <?= texto($usuario['nombre']) ?>">Cambiar contraseña</a>
+                      <?php endif; ?>
+                      <?php if ((int) $usuario['id_status_colab'] === 3): ?>
+                        <button type="submit" name="accion" value="inactivar" class="boton aceptar" aria-label="Inactivar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Desactivar</button>
+                      <?php else: ?>
+                        <button type="submit" name="accion" value="activar" class="boton aceptar" aria-label="Activar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Activar</button>
+                      <?php endif; ?>
+                      <button type="submit" name="accion" value="eliminar" class="boton rechazar" aria-label="Eliminar a <?= texto($usuario['nombre']) ?>" <?= $esCuentaPropia ? 'disabled' : '' ?>>Eliminar</button>
+                    </form>
+                    <?php if ($esCuentaPropia): ?><small class="nota-cuenta">Tu cuenta actual no se puede modificar desde aquí.</small><?php endif; ?>
+                  </td>
+                </tr>
+              <?php endwhile; ?>
+            </tbody>
+          </table>
+        </div>
+        <div class="pie-tabla"><span><?= $cantidad ?> resultado<?= $cantidad === 1 ? '' : 's' ?> en esta consulta</span><span>Últimos registros primero</span></div>
+      </section>
+      <footer class="ayuda"><strong>Control de acceso del personal</strong><p>Desactivar conserva la cuenta y bloquea el acceso. Activar lo restablece. Eliminar es permanente.</p><noscript>Activa JavaScript para confirmar la eliminación de una cuenta.</noscript></footer>
+    <?php endif; ?>
+  </main>
+</div>
 </body>
 </html>
