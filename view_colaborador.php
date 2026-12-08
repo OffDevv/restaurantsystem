@@ -14,8 +14,7 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-mesas" content="<?= htmlspecialchars($_SESSION['csrf_mesas'], ENT_QUOTES, 'UTF-8') ?>">
     <title>L’Alsace · Panel de mesas</title>
-    <link rel="stylesheet" href="styles/colaborador.css">
-    <link rel="stylesheet" href="styles/asignacion.css?v=habitacion-botones-1">
+    <link rel="stylesheet" href="styles/colaborador.css?v=unificado-1">
     <script src="scriptsjs/mesas.js?v=habitacion-botones-1" defer></script>
 </head>
 <body class="panel-costado">
@@ -62,7 +61,7 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
                 </div>
             </div>
 
-            <section class="bloque-lateral estados-lateral" aria-labelledby="titulo-estados">
+                        <section class="bloque-lateral estados-lateral" aria-labelledby="titulo-estados">
                 <h2 id="titulo-estados">Estados de <span class="nombre-piso">planta baja</span></h2>
                 <div class="resumen-mesas" aria-label="Mesas físicas por estado en el piso seleccionado">
                     <div>
@@ -99,7 +98,7 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
                 </div>
             </section>
             <p class="derechos-mesas">© Valentín Imperial Riviera Maya</p>
-        </aside>
+                    </aside>
 
         <section class="zona-plano" aria-labelledby="titulo-plano">
             <header class="barra-plano">
@@ -113,13 +112,10 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
             <div class="marco-plano">
                 <p class="hora-plano">Último cambio del restaurante: <strong id="hora-actualizacion">—</strong></p>
                 <div id="plano" class="plano" role="group" aria-label="Mesas de planta baja" aria-busy="true"></div>
-            <div class="entrada-plano">
-    <span>Entrada/Escaleras</span>
-</div>
+                <div class="entrada-plano">
+                    <span>Entrada/Escaleras</span>
+                </div>
             </div>
-            
-            
-
         </section>
     </main>
 
@@ -152,7 +148,7 @@ $puedeAdministrar = in_array($tipoUsuario, [1, 2, 3], true);
                 <button type="button" data-pax="1" aria-label="Asignar 1 persona">1</button>
                 <button type="button" data-pax="2" aria-label="Asignar 2 personas">2</button>
                 <button type="button" data-pax="3" aria-label="Asignar 3 personas">3</button>
-                <button type="button" data-pax="4" aria-label="Asignar 4 personas">4</button>
+                                <button type="button" data-pax="4" aria-label="Asignar 4 personas">4</button>
             </div>
             <div class="botones-dialogo">
                 <button id="volver-habitacion" type="button" class="boton-secundario">Volver</button>
